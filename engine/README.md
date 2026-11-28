@@ -2,6 +2,9 @@
 
 Shared Rails engine for [Timeframe](https://github.com/timeframe/ha-addon) e-paper display apps.
 
+Daily weather keeps each precipitation icon and amount together on one line;
+separate precipitation types can wrap independently.
+
 ## Home Assistant sensor states
 
 `HaSensorState.parts(state)` parses newline-separated, comma-delimited sensor
