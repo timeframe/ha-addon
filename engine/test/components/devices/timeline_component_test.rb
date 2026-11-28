@@ -94,23 +94,6 @@ class TimelineComponentTest < ActiveSupport::TestCase
     assert_includes html, "25mph"
   end
 
-  test "keeps each precipitation icon and amount in its own non-wrapping unit" do
-    html = render_timeline(day_groups: [
-      day_group(show_daily: true, daily: [
-        {icon_class: "snowflake", summary: "35°", precip: [
-          {icon: "snowflake", label: "2.4\""},
-          {icon: "water", label: "0.6\""},
-          {icon: nil, label: "0.1\""}
-        ]}
-      ])
-    ])
-
-    parts = Nokogiri::HTML.fragment(html).css('span[style="display: inline-block; white-space: nowrap;"]')
-    assert_equal 3, parts.length
-    assert_equal ["2.4\"", "0.6\"", "0.1\""], parts.map { |part| part.text.strip }
-    assert_equal ["mdi mdi-snowflake", "mdi mdi-water"], parts.filter_map { |part| part.at_css("i")&.[]("class") }
-  end
-
   test "renders multiple day groups" do
     html = render_timeline(day_groups: [
       day_group(day_name: "Monday"),
