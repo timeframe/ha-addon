@@ -19,11 +19,34 @@ class TimeframeConfigTest < Minitest::Test
   end
 
   def test_supervisor_token_sets_home_assistant
+    previous_token = ENV["SUPERVISOR_TOKEN"]
     ENV["SUPERVISOR_TOKEN"] = "test_token"
     config = TimeframeConfig.new(home_assistant_token: nil)
     assert_equal "test_token", config.home_assistant_token
     assert_equal "http://supervisor/core", config.home_assistant_url
   ensure
-    ENV.delete("SUPERVISOR_TOKEN")
+    ENV["SUPERVISOR_TOKEN"] = previous_token
+  end
+
+  def test_missing_or_empty_supervisor_token_keeps_standalone_url
+    previous_token = ENV["SUPERVISOR_TOKEN"]
+    [nil, ""].each do |supervisor_token|
+      ENV["SUPERVISOR_TOKEN"] = supervisor_token
+      config = TimeframeConfig.new(home_assistant_token: nil, home_assistant_url: "http://ha.example:8123")
+      assert_nil config.home_assistant_token
+      assert_equal "http://ha.example:8123", config.home_assistant_url
+    end
+  ensure
+    ENV["SUPERVISOR_TOKEN"] = previous_token
+  end
+
+  def test_explicit_home_assistant_token_takes_precedence_over_supervisor
+    previous_token = ENV["SUPERVISOR_TOKEN"]
+    ENV["SUPERVISOR_TOKEN"] = "supervisor_token"
+    config = TimeframeConfig.new(home_assistant_token: "standalone_token", home_assistant_url: "http://ha.example:8123")
+    assert_equal "standalone_token", config.home_assistant_token
+    assert_equal "http://ha.example:8123", config.home_assistant_url
+  ensure
+    ENV["SUPERVISOR_TOKEN"] = previous_token
   end
 end

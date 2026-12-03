@@ -61,7 +61,7 @@
               <% end %>
               <td>
                 <div>
-                  <%= event[:summary] %><% if event[:precip] %><% event[:precip].each do |p| %> / <span style="display: inline-block; white-space: nowrap;"><% if p[:icon] %><i class="mdi mdi-<%= p[:icon] %>"></i> <% end %><%= p[:label] %></span><% end %><% end %><% if event[:wind_gust] %> / <i class="mdi mdi-weather-windy"></i> <%= event[:wind_gust] %><% end %>
+                  <%= event[:summary] %><% if event[:precip] %><% event[:precip].each do |p| %> / <span style="display: inline-block; white-space: nowrap;"><% if p[:icon] %><i class="mdi mdi-<%= p[:icon] %>"></i> <% end %><%= p[:label] %></span><% end %><% end %><% if event[:wind_gust] %> / <span style="display: inline-block; white-space: nowrap;"><i class="mdi mdi-weather-windy"></i> <%= event[:wind_gust] %></span><% end %>
                   <div style="font-size: .5rem;"><%= event[:location] %></div>
                 </div>
               </td>
