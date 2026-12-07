@@ -300,6 +300,8 @@ class DeviceEvent
       summary: summary(date),
       location: location,
       time_html: time.to_s,
+      starts_at: @starts_at.iso8601,
+      ends_at: @ends_at.iso8601,
       start_time: start_time,
       full_time: full_time,
       full_start_time: full_start_time,

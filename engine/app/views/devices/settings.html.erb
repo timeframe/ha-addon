@@ -445,6 +445,7 @@
             </div>
 
             <% if respond_to?(:admin_device_path) %>
+              <% unless @device.billing_free? %>
               <%# Billing %>
               <div class="mt-3">
                 <label class="mb-1 block text-sm"><strong>Billing</strong></label>
@@ -485,6 +486,7 @@
                   <%= render "devices/replace_billed_device", replacement_device: @device %>
                 <% end %>
               </div>
+              <% end %>
 
               <%# Battery %>
               <div class="mt-3">
