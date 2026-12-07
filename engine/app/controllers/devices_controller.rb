@@ -20,7 +20,8 @@ class DevicesController < ApplicationController
     "reterminal_landscape" => "Devices::ReterminalLandscapeComponent",
     "boox_mira" => "Devices::BooxMiraComponent",
     "thirteen" => "Devices::ThirteenComponent",
-    "mira" => "Devices::MiraComponent"
+    "mira" => "Devices::MiraComponent",
+    "watch" => "Devices::WatchComponent"
   }.freeze
 
   def show
@@ -43,7 +44,7 @@ class DevicesController < ApplicationController
       return
     end
 
-    @banner = view_object[:banner] unless template == "mira"
+    @banner = view_object[:banner] unless Device::INLINE_BANNER_TEMPLATES.include?(template)
     @low_battery_banner = Device.low_battery_banner(template, view_object)
 
     component = build_device_component(template, view_object, refresh: refresh, device: @device)
@@ -69,7 +70,7 @@ class DevicesController < ApplicationController
       return
     end
 
-    @banner = view_object[:banner] unless template == "mira"
+    @banner = view_object[:banner] unless Device::INLINE_BANNER_TEMPLATES.include?(template)
     @low_battery_banner = Device.low_battery_banner(template, view_object)
 
     component = build_device_component(template, view_object)
@@ -107,6 +108,12 @@ class DevicesController < ApplicationController
   def create
     model = params[:device_model]
     name = params[:device_name].to_s.strip
+
+    # Watches pair through the watch API; a watch pending device's code still
+    # claims an apple_watch here because PendingDevice#claim! forces the model.
+    unless Device::USER_SELECTABLE_MODELS.key?(model)
+      return redirect_back fallback_location: root_path, alert: "Unsupported device model."
+    end
 
     if model == "visionect_13"
       device = @location.devices.create!(name: name, model: model)
@@ -253,6 +260,7 @@ class DevicesController < ApplicationController
 
     if params[:name_confirmation].to_s.downcase.strip == device.name.downcase.strip
       device.regenerate_display_key!
+      device.revoke_watch_token! if device.watch?
     end
 
     redirect_back fallback_location: root_path

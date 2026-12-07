@@ -9,7 +9,7 @@
   <div class="mb-3">
     <label class="tf-label">Device</label>
     <select name="device_model" class="tf-select" required>
-      <% Device::SUPPORTED_MODELS.sort_by { |_, info| info[:name].to_s.downcase }.each do |key, info| %>
+      <% Device::USER_SELECTABLE_MODELS.sort_by { |_, info| info[:name].to_s.downcase }.each do |key, info| %>
         <option value="<%= key %>" <% if flow.onboarding_device&.model == key %>selected<% end %>><%= info[:name] %></option>
       <% end %>
     </select>

@@ -70,6 +70,28 @@ class DevicesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to settings_account_location_device_path(@account, @location, device)
   end
 
+  test "create claims a watch pairing code as an apple_watch despite the form model" do
+    pending = PendingDevice.create_for_watch!
+    name = "My Watch #{SecureRandom.hex(4)}"
+
+    post account_location_devices_path(@account, @location),
+      params: {device_model: "reterminal_e1001", device_name: name, pairing_code: pending.pairing_code}
+
+    device = Device.find_by(name: name)
+    assert_equal "apple_watch", device.model
+    assert_equal device, pending.reload.claimed_device
+  end
+
+  test "create rejects watch models chosen from the device form" do
+    name = "Manual Watch #{SecureRandom.hex(4)}"
+
+    post account_location_devices_path(@account, @location),
+      params: {device_model: "apple_watch", device_name: name}
+
+    assert_redirected_to root_path
+    assert_nil Device.find_by(name: name)
+  end
+
   test "create with invalid pairing code redirects with alert" do
     post account_location_devices_path(@account, @location),
       params: {device_model: "trmnl_og", device_name: "Bad TRMNL", pairing_code: "999999"}
@@ -190,6 +212,16 @@ class DevicesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
     device.reload
     assert_equal old_key, device.display_key
+  end
+
+  test "regenerate_tokens revokes a watch's device token" do
+    device = Device.create!(name: "test-regen-watch", model: "apple_watch", location: @location)
+    token = device.issue_watch_token!
+
+    post regenerate_tokens_account_location_device_path(@account, @location, device),
+      params: {name_confirmation: device.name}
+
+    assert_nil Device.authenticate_watch_token(token)
   end
 
   # --- repair ---
@@ -496,5 +528,15 @@ class DevicesControllerTest < ActionDispatch::IntegrationTest
 
     get "/accounts/#{@account.id}/locations/#{@location.id}/devices/#{thirteen.id}/preview_frame?at=2026-05-10T14:00:00"
     assert_response :success
+  end
+
+  test "preview_frame renders the watch UI for an apple_watch" do
+    watch = Device.create!(name: "test-preview-watch", model: "apple_watch", location: @location, demo_mode_enabled: true)
+
+    get "/accounts/#{@account.id}/locations/#{@location.id}/devices/#{watch.id}/preview_frame"
+
+    assert_response :success
+    assert_includes response.body, "data-watch-preview"
+    assert_includes response.body, "Spotted Towhee"
   end
 end

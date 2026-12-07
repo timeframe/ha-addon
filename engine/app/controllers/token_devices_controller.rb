@@ -32,7 +32,7 @@ class TokenDevicesController < ApplicationController
       return
     end
 
-    @banner = view_object[:banner] unless template == "mira"
+    @banner = view_object[:banner] unless Device::INLINE_BANNER_TEMPLATES.include?(template)
     @low_battery_banner = Device.low_battery_banner(template, view_object)
 
     component = DevicesController::TEMPLATE_COMPONENTS[template].constantize.new(view_object: view_object)

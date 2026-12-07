@@ -152,14 +152,14 @@ class DeviceSettingsOptions
       default_on: !%w[one_day sticky_one_day two_day].include?(template),
       description: AIR_QUALITY_ALERTS_DESCRIPTION
     )
-    if %w[mira boox_mira].include?(template)
+    if %w[mira boox_mira watch].include?(template)
       switch(
         "show_minutely_precip", "Next-hour precipitation",
         default_on: true,
         description: MINUTELY_PRECIP_DESCRIPTION
       )
     end
-    if device.model == "boox_mira_pro"
+    if device.mira_pro_content?
       switch(
         "show_uv_warning", "UV warning",
         default_on: true,
@@ -193,7 +193,7 @@ class DeviceSettingsOptions
     if template == "reterminal_landscape"
       switch("clothing_forecast", "Clothing forecast", default_on: false, description: CLOTHING_FORECAST_DESCRIPTION)
     end
-    if reterminal? || %w[thirteen mira boox_mira].include?(template)
+    if reterminal? || %w[thirteen mira boox_mira watch].include?(template)
       switch("auto_assign_icons", "Auto-assign icons based on event title", default_on: false, description: AUTO_ICONS_DESCRIPTION)
     end
     return unless compact?
