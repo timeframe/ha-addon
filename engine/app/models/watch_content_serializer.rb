@@ -4,7 +4,9 @@
 # the Mira template renders) into the v1 Apple Watch content JSON, in watch
 # display order: now playing, weather, statuses, banners, day groups. The
 # standalone date/clock is intentionally omitted; event times and day headings
-# are kept. Icons are MDI names without the "mdi-" prefix.
+# are kept. Icons are MDI names without the "mdi-" prefix. Only current and
+# future content is included: ended timed events and past or empty day groups
+# are omitted.
 class WatchContentSerializer
   VERSION = 1
   NOW_PLAYING_ICON = "volume-high"
@@ -103,18 +105,41 @@ class WatchContentSerializer
   end
 
   def day_groups
-    Array(@view_object[:day_groups]).map do |group|
+    Array(@view_object[:day_groups]).filter_map do |group|
+      next if past_date?(group[:date])
+
       daily = group[:show_daily] ? filter_icons(group[:daily]) : []
       weather_event, all_day = daily.partition { |event| event[:weather] }
+      timed = filter_icons(group[:periodic]).reject { |event| ended?(event) }
+      next if weather_event.empty? && all_day.empty? && timed.empty?
 
       {
         date: group[:date]&.iso8601,
         title: group[:day_name],
         daily_weather: daily_weather(weather_event.first),
         all_day: all_day.map { |event| all_day_event(event) },
-        timed: filter_icons(group[:periodic]).map { |event| timed_event(event) }
+        timed: timed.map { |event| timed_event(event) }
       }
     end
+  end
+
+  def past_date?(date)
+    date && current_time && date.to_date < current_time.to_date
+  end
+
+  # In-progress events are current; events without an end are past once started.
+  def ended?(event)
+    return false unless current_time
+
+    ends_at = parse_time(event[:ends_at].presence)
+    return ends_at <= current_time if ends_at
+
+    starts_at = parse_time(event[:starts_at].presence)
+    starts_at.present? && starts_at < current_time
+  end
+
+  def parse_time(value)
+    value.is_a?(String) ? Time.iso8601(value) : value
   end
 
   # Mira's "only show events with icons" option hides calendar events without an

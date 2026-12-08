@@ -44,7 +44,7 @@ class Devices::WatchComponent < ViewComponent::Base
   end
 
   def day_groups
-    @content[:day_groups].reject { |group| group[:daily_weather].nil? && group[:all_day].empty? && group[:timed].empty? }
+    @content[:day_groups]
   end
 
   def daily_weather_label(weather)
