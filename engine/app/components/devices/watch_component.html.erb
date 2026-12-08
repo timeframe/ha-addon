@@ -9,9 +9,11 @@
   .tf-watch .tf-w-headline { font-size: 34px; font-weight: 600; }
   .tf-watch .tf-w-caption2 { font-size: 22px; }
   .tf-watch .tf-w-song-icon { color: #ff375f; font-size: 42px; line-height: 1; }
-  .tf-watch .tf-w-weather-line { display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .tf-watch .tf-w-weather-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+  .tf-watch .tf-w-weather-status { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+  .tf-watch .tf-w-weather-status > span { min-width: 0; }
   .tf-watch .tf-w-temp { font-size: 40px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .tf-watch .tf-w-weather-icon { color: #64d2ff; font-size: 36px; line-height: 1; }
+  .tf-watch .tf-w-weather-icon { flex: none; color: #64d2ff; font-size: 36px; line-height: 1; }
   .tf-watch .tf-w-chart { display: flex; align-items: flex-end; gap: 2px; height: 64px; margin-top: 12px; }
   .tf-watch .tf-w-bar { flex: 1; background: #64d2ff; border-radius: 4px; }
   .tf-watch .tf-w-row { display: flex; align-items: flex-start; gap: 12px; }
@@ -49,8 +51,13 @@
         <% if weather[:current_temperature].present? %>
           <span class="tf-w-temp"><%= weather[:current_temperature] %></span>
         <% end %>
-        <% weather[:icons].each do |icon| %>
-          <%= icon_tag(icon, "tf-w-weather-icon") %>
+        <% weather[:status].each do |item| %>
+          <div class="tf-w-weather-status">
+            <%= icon_tag(item[:icon], "tf-w-weather-icon", rotation: item[:rotation]) %>
+            <% if item[:label].present? %>
+              <span><%= item[:label] %></span>
+            <% end %>
+          </div>
         <% end %>
       </div>
       <% if minutely_values.any? %>

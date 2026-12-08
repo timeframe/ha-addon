@@ -38,6 +38,31 @@ class WatchComponentTest < ActiveSupport::TestCase
     refute_includes html, "data-watch-section"
   end
 
+  test "renders consolidated weather labels alongside their icons and preserves rotation" do
+    long_label = "VeryLongWeatherLabel" * 20
+    html = render_watch(
+      current_temperature: "34°",
+      weather_status: [
+        {icon: "arrow-up", label: "12 mph", rotation: 90},
+        {icon: "arrow-up", label: "Gusts <25 mph", rotation: 90},
+        {icon: "weather-snowy", label: nil},
+        {icon: "weather-sunny-alert", label: long_label}
+      ],
+      minutely_precipitation_bars: [50]
+    )
+    weather = Nokogiri::HTML.fragment(html).at_css('[data-watch-section="weather"]')
+    items = weather.css(".tf-w-weather-status")
+
+    assert_equal 3, items.size
+    assert_equal "12 mph, Gusts <25 mph", items[0].at_css("span").text
+    assert_equal "transform: rotate(90deg);", items[0].at_css("i.mdi-arrow-up")["style"]
+    assert items[1].at_css("i.mdi-weather-snowy")
+    assert_nil items[1].at_css("span")
+    assert_equal long_label, items[2].at_css("span").text
+    assert_equal "tf-w-temp", weather.at_css(".tf-w-weather-line").element_children.first["class"]
+    assert_equal "tf-w-chart", weather.element_children.last["class"]
+  end
+
   test "renders alpha-letter icons as system-font letters" do
     html = render_watch(top_left: [
       {icon: "alpha-d", label: "Dishwasher"},
