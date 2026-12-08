@@ -141,6 +141,33 @@ class WatchContentSerializerTest < Minitest::Test
     assert_equal ["Tagged"], group[:timed].map { |e| e[:title] }
   end
 
+  def test_omits_ended_timed_events
+    periodic = [
+      event(summary: "Ended", starts_at: "2026-01-15T08:00:00-07:00", ends_at: "2026-01-15T09:00:00-07:00"),
+      event(summary: "Ends now", starts_at: "2026-01-15T09:00:00-07:00", ends_at: "2026-01-15T09:30:42-07:00"),
+      event(summary: "In progress", starts_at: "2026-01-15T09:00:00-07:00", ends_at: "2026-01-15T10:00:00-07:00"),
+      event(summary: "Future", starts_at: "2026-01-15T11:00:00-07:00", ends_at: "2026-01-15T12:00:00-07:00"),
+      event(summary: "Started, no end", starts_at: "2026-01-15T09:00:00-07:00", ends_at: nil),
+      event(summary: "Upcoming, no end", starts_at: "2026-01-15T10:00:00-07:00", ends_at: nil)
+    ]
+    group = json(view(day_groups: [{day_name: "Today", date: now.to_date, show_daily: false, periodic: periodic}]))[:day_groups].first
+
+    assert_equal ["In progress", "Future", "Upcoming, no end"], group[:timed].map { |e| e[:title] }
+  end
+
+  def test_omits_past_and_empty_day_groups
+    groups = [
+      {day_name: "Yesterday", date: now.to_date - 1, show_daily: true, daily: [event(summary: "Old holiday")], periodic: []},
+      {day_name: "Today", date: now.to_date, show_daily: true, daily: [],
+       periodic: [event(summary: "Ended", ends_at: "2026-01-15T09:00:00-07:00")]},
+      {day_name: "Tomorrow", date: now.to_date + 1, show_daily: true,
+       daily: [event(summary: "40° / 20°", weather: true)], periodic: []},
+      {day_name: "Friday", date: now.to_date + 2, show_daily: true, daily: [event(summary: "Trip")], periodic: []}
+    ]
+
+    assert_equal ["Tomorrow", "Friday"], json(view(day_groups: groups))[:day_groups].map { |g| g[:title] }
+  end
+
   def test_device_name_and_empty_sections
     device = Device.new(name: "Wrist", model: "apple_watch")
     result = json({}, device: device)
