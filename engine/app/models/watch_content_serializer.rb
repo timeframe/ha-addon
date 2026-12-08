@@ -143,7 +143,7 @@ class WatchContentSerializer
   end
 
   def all_day_event(event)
-    with_rotation({title: event[:summary], icon: icon_for(event), subtitle: event[:location].presence}, rotation_for(event))
+    with_rotation({title: event[:summary], icon: icon_for(event), subtitle: nil}, rotation_for(event))
   end
 
   def timed_event(event)
@@ -155,7 +155,7 @@ class WatchContentSerializer
         starts_at: event[:starts_at],
         ends_at: event[:ends_at],
         time_label: time_label.presence,
-        subtitle: event[:location].presence
+        subtitle: nil
       },
       rotation_for(event)
     )

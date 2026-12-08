@@ -27,7 +27,7 @@ class WatchComponentTest < ActiveSupport::TestCase
     assert_includes html, "Trash day"
     assert_includes html, "9–9:15a"
     assert_includes html, "Standup"
-    assert_includes html, "Zoom"
+    refute_includes html, "Zoom"
     refute_includes html, "No Timeframe content yet."
   end
 

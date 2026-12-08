@@ -1,6 +1,6 @@
 <style>
   html, body { margin: 0; padding: 0; background: #fff; }
-  .tf-watch { box-sizing: border-box; width: 100vw; height: 100vh; overflow-y: auto; background: #000; color: #fff; border-radius: 110px / 120px; padding: 36px 34px 48px; font-family: -apple-system, "SF Pro Text", "SF Pro", system-ui, sans-serif; font-size: 24px; line-height: 1.25; scrollbar-width: none; }
+  .tf-watch { box-sizing: border-box; width: 100vw; height: 100vh; overflow-x: hidden; overflow-y: auto; overflow-wrap: anywhere; background: #000; color: #fff; border-radius: 110px / 120px; padding: 36px 34px 48px; font-family: -apple-system, "SF Pro Text", "SF Pro", system-ui, sans-serif; font-size: 24px; line-height: 1.25; scrollbar-width: none; }
   .tf-watch::-webkit-scrollbar { display: none; }
   .tf-watch * { box-sizing: border-box; }
   .tf-watch .tf-w-section { margin-bottom: 24px; }
@@ -15,6 +15,7 @@
   .tf-watch .tf-w-chart { display: flex; align-items: flex-end; gap: 2px; height: 64px; margin-top: 12px; }
   .tf-watch .tf-w-bar { flex: 1; background: #64d2ff; border-radius: 4px; }
   .tf-watch .tf-w-row { display: flex; align-items: flex-start; gap: 12px; }
+  .tf-watch .tf-w-row > * { min-width: 0; }
   .tf-watch .tf-w-row + .tf-w-row { margin-top: 12px; }
   .tf-watch .tf-w-icon { width: 30px; flex: none; font-size: 30px; line-height: 30px; text-align: center; }
   .tf-watch .tf-w-banner { background: rgba(235, 235, 245, 0.12); border-radius: 16px; padding: 14px; }
