@@ -37,6 +37,14 @@ class WatchContentSerializerTest < Minitest::Test
     WatchContentSerializer.new(view_object: view_object, device: device).as_json
   end
 
+  def test_omits_all_event_locations
+    locations = ["https://zoom.us/j/123", "Room 4", "www.example.com", "Home"]
+    group = json(view(day_groups: [{day_name: "Today", date: now.to_date, show_daily: true, daily: [],
+                                    periodic: locations.map { |location| event(location: location) }}]))[:day_groups].first
+
+    assert_equal [nil, nil, nil, nil], group[:timed].map { |event| event[:subtitle] }
+  end
+
   def test_serializes_mira_view_in_watch_order
     result = json
 
@@ -91,7 +99,7 @@ class WatchContentSerializerTest < Minitest::Test
     assert_equal "Today", group[:title]
     assert_equal({icon: "weather-snowy", high: "38°", low: "22°", summary: nil, precip: [{icon: "water", label: "40%"}], wind_gust: 30},
       group[:daily_weather])
-    assert_equal [{title: "Holiday", icon: "alpha-h", subtitle: "Home"}], group[:all_day]
+    assert_equal [{title: "Holiday", icon: "alpha-h", subtitle: nil}], group[:all_day]
     assert_equal [{title: "Standup", icon: "account", starts_at: "2026-01-15T09:00:00-07:00",
                    ends_at: "2026-01-15T10:00:00-07:00", time_label: "9 - 10am", subtitle: nil, rotation: 270.0}], group[:timed]
   end
