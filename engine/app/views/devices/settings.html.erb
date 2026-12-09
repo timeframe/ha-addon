@@ -445,6 +445,7 @@
             </div>
 
             <% if respond_to?(:admin_device_path) %>
+              <% unless @device.billing_free? %>
               <%# Billing %>
               <div class="mt-3">
                 <label class="mb-1 block text-sm"><strong>Billing</strong></label>
@@ -485,6 +486,7 @@
                   <%= render "devices/replace_billed_device", replacement_device: @device %>
                 <% end %>
               </div>
+              <% end %>
 
               <%# Battery %>
               <div class="mt-3">
@@ -603,7 +605,7 @@
             <%= form_with url: regenerate_tokens_account_location_device_path(@account, @location, @device), method: :post do %>
               <p class="text-sm text-gray-500">This will invalidate the current token URL. Type <strong><%= @device.name %></strong> to confirm.</p>
               <div class="flex">
-                <input type="text" name="name_confirmation" class="tf-input-sm rounded-r-none" placeholder="<%= @device.name %>" autocomplete="off" data-regen-input="<%= @device.id %>">
+                <input type="text" name="name_confirmation" class="tf-input-sm rounded-r-none" placeholder="<%= @device.name %>" autocomplete="off" data-regen-input="<%= @device.id %>" data-confirm-name="<%= @device.name %>">
                 <%= submit_tag "Regenerate", class: "tf-btn tf-btn-sm rounded-l-none bg-amber-500 text-white hover:bg-amber-600", disabled: true, id: "regen-btn-#{@device.id}" %>
               </div>
             <% end %>
@@ -615,7 +617,7 @@
           var input = document.querySelector('[data-regen-input="<%= @device.id %>"]');
           var btn = document.getElementById('regen-btn-<%= @device.id %>');
           input.addEventListener('input', function() {
-            btn.disabled = input.value.toLowerCase().trim() !== '<%= @device.name.downcase.gsub("'", "\\'") %>'.toLowerCase();
+            btn.disabled = input.value.toLowerCase().trim() !== input.dataset.confirmName.toLowerCase().trim();
           });
         })();
       </script>
@@ -642,7 +644,7 @@
         <p class="text-sm text-gray-500">Type <strong><%= @device.name %></strong> to confirm deletion.</p>
         <%= form_with url: account_location_device_path(@account, @location, @device), method: :delete do %>
           <div class="flex">
-            <input type="text" name="name_confirmation" class="tf-input-sm rounded-r-none" placeholder="<%= @device.name %>" autocomplete="off" data-delete-input="<%= @device.id %>">
+            <input type="text" name="name_confirmation" class="tf-input-sm rounded-r-none" placeholder="<%= @device.name %>" autocomplete="off" data-delete-input="<%= @device.id %>" data-confirm-name="<%= @device.name %>">
             <%= submit_tag "Delete Device", class: "tf-btn tf-btn-danger tf-btn-sm rounded-l-none", disabled: true, id: "delete-btn-#{@device.id}" %>
           </div>
         <% end %>
@@ -653,7 +655,7 @@
         var input = document.querySelector('[data-delete-input="<%= @device.id %>"]');
         var btn = document.getElementById('delete-btn-<%= @device.id %>');
         input.addEventListener('input', function() {
-          btn.disabled = input.value.toLowerCase().trim() !== '<%= @device.name.downcase.gsub("'", "\\'") %>'.toLowerCase();
+          btn.disabled = input.value.toLowerCase().trim() !== input.dataset.confirmName.toLowerCase().trim();
         });
       })();
     </script>

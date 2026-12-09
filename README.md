@@ -13,6 +13,7 @@ An e-paper calendar, weather, and smart home family dashboard
 - TRMNL (X)
 - reTerminal E1001 7.5"
 - reTerminal E1003 10.3"
+- Apple Watch - watch-only app paired through [timeframe.app](https://timeframe.app); shows the Mira Pro content (now playing, weather, statuses, events) plus a date complication. Its dashboard preview mirrors the watch UI at Apple Watch Ultra resolution (422×514), pairing weather icons with their labels and wrapping long content to fit. Not billed.
 
 ## Installation
 
