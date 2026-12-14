@@ -24,6 +24,8 @@ An e-paper calendar, weather, and smart home family dashboard
 5. Click **Start**
 6. Access the app at port 8099 (e.g. `http://homeassistant.local:8099`)
 
+The bundled PostgreSQL database uses a Unix socket inside the container and does not bind TCP port 5432.
+
 ## Run as a standalone Docker container
 
 Timeframe can also run as a regular Docker container, independent of the Home Assistant add-on system. All configuration comes from environment variables, and it can point at any reachable Home Assistant instance — local or remote.
