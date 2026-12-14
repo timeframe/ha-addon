@@ -1,3 +1,8 @@
+## [2.15.1] - 2026-12-14
+
+### Fixed
+- Bundled PostgreSQL no longer binds TCP port 5432; it now listens only on a Unix socket inside the container, so other services on the Home Assistant host can use that port
+
 ## [2.15.0] - 2026-08-06
 
 ### Added
