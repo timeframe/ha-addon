@@ -13,6 +13,7 @@
   <div class="max-h-64 overflow-y-auto">
     <% excluded_types = device.excluded_weather_alert_types %>
     <% WeatherAlertTypes.options.each do |label, id| %>
+      <%= hidden_field_tag "weather_alert_types_rendered[]", id %>
       <label class="flex min-h-11 items-center gap-2" data-alert-type="<%= label.downcase %>">
         <%= check_box_tag "weather_alert_types[]", id, !excluded_types.include?(id), id: "weather-alert-#{id}", class: "tf-check" %>
         <span><%= label %></span>

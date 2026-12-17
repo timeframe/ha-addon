@@ -199,8 +199,12 @@ class DevicesController < ApplicationController
     end
 
     if params.key?(:weather_alert_types_present)
-      selected_types = Array(params[:weather_alert_types]).map(&:to_s)
-      config["excluded_weather_alert_types"] = WeatherAlertTypes::IDS - selected_types
+      rendered_types = Array(params[:weather_alert_types_rendered]).map(&:to_s) & WeatherAlertTypes::IDS
+      selected_types = Array(params[:weather_alert_types]).map(&:to_s) & rendered_types
+      excluded_types = Array(config["excluded_weather_alert_types"]).map(&:to_s) & WeatherAlertTypes::IDS
+      config["excluded_weather_alert_types"] = WeatherAlertTypes::IDS.select do |id|
+        rendered_types.include?(id) ? !selected_types.include?(id) : excluded_types.include?(id)
+      end
     end
 
     if params.key?(:calendar_identifiers_present)
