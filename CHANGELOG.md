@@ -1,10 +1,7 @@
 ## [2.15.2] - 2026-12-17
 
-### Changed
-- Add per-device weather alert type selection (66c6251)
-- Pin CI runner for Ruby 4.0.2 compatibility (0a73af1)
-- Address weather alert selection review (75ee305)
-- Bump websocket-driver from 0.9.1 to 0.9.2 in /engine (134735b)
+### Added
+- Select which weather alert types each device displays.
 
 ## [2.15.1] - 2026-12-14
 
