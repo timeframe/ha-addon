@@ -1,0 +1,123 @@
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; }
+  .tf-watch { box-sizing: border-box; width: 100vw; height: 100vh; overflow-x: hidden; overflow-y: auto; overflow-wrap: anywhere; background: #000; color: #fff; border-radius: 110px / 120px; padding: 36px 34px 48px; font-family: -apple-system, "SF Pro Text", "SF Pro", system-ui, sans-serif; font-size: 24px; line-height: 1.25; scrollbar-width: none; }
+  .tf-watch::-webkit-scrollbar { display: none; }
+  .tf-watch * { box-sizing: border-box; }
+  .tf-watch .tf-w-section { margin-bottom: 24px; }
+  .tf-watch .tf-w-secondary { color: rgba(235, 235, 245, 0.6); }
+  .tf-watch .tf-w-center { text-align: center; }
+  .tf-watch .tf-w-headline { font-size: 34px; font-weight: 600; }
+  .tf-watch .tf-w-caption2 { font-size: 22px; }
+  .tf-watch .tf-w-song-icon { color: #ff375f; font-size: 42px; line-height: 1; }
+  .tf-watch .tf-w-weather-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+  .tf-watch .tf-w-weather-status { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+  .tf-watch .tf-w-weather-status > span { min-width: 0; }
+  .tf-watch .tf-w-temp { font-size: 40px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tf-watch .tf-w-weather-icon { flex: none; color: #64d2ff; font-size: 36px; line-height: 1; }
+  .tf-watch .tf-w-chart { display: flex; align-items: flex-end; gap: 2px; height: 64px; margin-top: 12px; }
+  .tf-watch .tf-w-bar { flex: 1; background: #64d2ff; border-radius: 4px; }
+  .tf-watch .tf-w-row { display: flex; align-items: flex-start; gap: 12px; }
+  .tf-watch .tf-w-row > * { min-width: 0; }
+  .tf-watch .tf-w-row + .tf-w-row { margin-top: 12px; }
+  .tf-watch .tf-w-icon { width: 30px; flex: none; font-size: 30px; line-height: 30px; text-align: center; }
+  .tf-watch .tf-w-banner { background: rgba(235, 235, 245, 0.12); border-radius: 16px; padding: 14px; }
+  .tf-watch .tf-w-banner .tf-w-icon { color: #ff9f0a; }
+  .tf-watch .tf-w-letter { display: inline-block; min-width: 1em; font-family: inherit; font-style: normal; font-weight: 600; line-height: 1; text-align: center; }
+  .tf-watch .tf-w-day { border-top: 2px solid rgba(235, 235, 245, 0.25); padding-top: 10px; }
+  .tf-watch .tf-w-day > * + * { margin-top: 16px; }
+  .tf-watch .tf-w-time { font-size: 22px; font-weight: 500; }
+</style>
+
+<div class="tf-watch" data-watch-preview>
+  <% if empty? %>
+    <div class="tf-w-center tf-w-secondary">No Timeframe content yet.</div>
+  <% end %>
+
+  <% if (song = now_playing) %>
+    <div class="tf-w-section tf-w-center" data-watch-section="now_playing">
+      <div class="tf-w-song-icon"><%= icon_tag(song[:icon]) %></div>
+      <% if song[:title].present? %>
+        <div class="tf-w-headline"><%= song[:title] %></div>
+      <% end %>
+      <% if song[:artist].present? %>
+        <div class="tf-w-secondary"><%= song[:artist] %></div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if weather %>
+    <div class="tf-w-section" data-watch-section="weather">
+      <div class="tf-w-weather-line">
+        <% if weather[:current_temperature].present? %>
+          <span class="tf-w-temp"><%= weather[:current_temperature] %></span>
+        <% end %>
+        <% weather[:status].each do |item| %>
+          <div class="tf-w-weather-status">
+            <%= icon_tag(item[:icon], "tf-w-weather-icon", rotation: item[:rotation]) %>
+            <% if item[:label].present? %>
+              <span><%= item[:label] %></span>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+      <% if minutely_values.any? %>
+        <div class="tf-w-chart" aria-label="Minute-by-minute precipitation">
+          <% minutely_values.each do |value| %>
+            <div class="tf-w-bar" style="height: <%= bar_height(value) %>px;"></div>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if statuses.any? %>
+    <div class="tf-w-section" data-watch-section="statuses">
+      <% statuses.each do |item| %>
+        <div class="tf-w-row">
+          <%= icon_tag(item[:icon], "tf-w-icon tf-w-secondary", rotation: item[:rotation]) %>
+          <span><%= item[:label] %></span>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% banners.each do |banner| %>
+    <div class="tf-w-section tf-w-banner tf-w-row" data-watch-section="banner">
+      <%= icon_tag(banner[:icon], "tf-w-icon") %>
+      <div>
+        <div><%= banner[:label] %></div>
+        <% if banner[:description].present? %>
+          <div class="tf-w-caption2 tf-w-secondary"><%= banner[:description] %></div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <% day_groups.each do |group| %>
+    <div class="tf-w-section tf-w-day" data-watch-section="day_group">
+      <% if group[:title].present? %>
+        <div class="tf-w-headline"><%= group[:title] %></div>
+      <% end %>
+      <% if (daily = group[:daily_weather]) %>
+        <div class="tf-w-row tf-w-caption2 tf-w-secondary">
+          <%= icon_tag(daily[:icon], "tf-w-icon") %>
+          <span><%= daily_weather_label(daily) %></span>
+        </div>
+      <% end %>
+      <% (group[:all_day] + group[:timed]).each do |event| %>
+        <div class="tf-w-row">
+          <%= icon_tag(event[:icon], "tf-w-icon tf-w-secondary", rotation: event[:rotation]) %>
+          <div>
+            <% if event[:time_label].present? %>
+              <div class="tf-w-time tf-w-secondary"><%= event[:time_label] %></div>
+            <% end %>
+            <div><%= event[:title] %></div>
+            <% if event[:subtitle].present? %>
+              <div class="tf-w-caption2 tf-w-secondary"><%= event[:subtitle] %></div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

@@ -22,7 +22,7 @@ class DashboardController < ApplicationController
     model = params[:device_model]
     location_id = params[:location_id]
 
-    unless name.present? && Device::SUPPORTED_MODELS.key?(model) && location_id.present?
+    unless name.present? && Device::USER_SELECTABLE_MODELS.key?(model) && location_id.present?
       return redirect_to root_path, alert: "Name, model, and location are required."
     end
 

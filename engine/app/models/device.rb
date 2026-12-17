@@ -29,6 +29,9 @@ class Device < ActiveRecord::Base
   # banner instead (see Device.low_battery_banner).
   NO_STATUS_BAR_TEMPLATES = %w[one_day sticky_one_day two_day two_day_landscape three_day].freeze
 
+  # Templates that render banners themselves rather than in the layout footer.
+  INLINE_BANNER_TEMPLATES = %w[mira watch].freeze
+
   SUPPORTED_MODELS = {
     "visionect_13" => {name: "Visionect Place & Play 13\"", template: "thirteen", width: 1200, height: 1600},
     "boox_mira_pro" => {name: "Boox Mira Pro 25.3\"", template: "mira", width: 1800, height: 3200, realtime: true},
@@ -37,7 +40,11 @@ class Device < ActiveRecord::Base
     "reterminal_e1001" => {name: "reTerminal E1001 7.5\"", template: "trmnl", width: 800, height: 480, templates: [{name: "trmnl", label: "Timeline"}, {name: "three_day", label: "3-Day"}, {name: "two_day", label: "2-Day"}, {name: "one_day", label: "1-Day"}], screenshotted: true, product_slug: "timeframe-7"},
     "reterminal_sticky" => {name: "reTerminal Sticky 3.97\"", template: "sticky_one_day", width: 800, height: 480, templates: [{name: "sticky_one_day", label: "1-Day Portrait"}], screenshotted: true},
     "reterminal_e1003" => {name: "reTerminal E1003 10.3\"", template: "reterminal", width: 1414, height: 1872, templates: [{name: "reterminal", label: "Portrait"}, {name: "reterminal_landscape", label: "Landscape"}, {name: "two_day_landscape", label: "2-Day Landscape"}], screenshotted: true, product_slug: "timeframe-10"},
-    "trmnl_x" => {name: "TRMNL (X)", template: "reterminal", width: 1404, height: 1872, templates: [{name: "reterminal", label: "Portrait"}, {name: "reterminal_landscape", label: "Landscape"}, {name: "two_day_landscape", label: "2-Day Landscape"}], screenshotted: true}
+    "trmnl_x" => {name: "TRMNL (X)", template: "reterminal", width: 1404, height: 1872, templates: [{name: "reterminal", label: "Portrait"}, {name: "reterminal_landscape", label: "Landscape"}, {name: "two_day_landscape", label: "2-Day Landscape"}], screenshotted: true},
+    # Watch-only app paired through timeframe.app. Gets the Mira Pro content as
+    # JSON (see WatchContentSerializer); never purchasable or billed. Sized to
+    # the Apple Watch Ultra screen in pixels (211x257 pt at 2x).
+    "apple_watch" => {name: "Apple Watch", template: "watch", width: 422, height: 514, watch: true}
   }.freeze
 
   REALTIME_MODELS = SUPPORTED_MODELS.select { |_, v| v[:realtime] }.keys.freeze
@@ -46,6 +53,9 @@ class Device < ActiveRecord::Base
   # these can be purchased from the "Purchase Devices" card; other supported
   # models are bring-your-own hardware.
   PURCHASABLE_MODELS = SUPPORTED_MODELS.select { |_, v| v[:product_slug] }.keys.freeze
+  # Watch apps pair through the watch API rather than being added by hand.
+  WATCH_MODELS = SUPPORTED_MODELS.select { |_, v| v[:watch] }.keys.freeze
+  USER_SELECTABLE_MODELS = SUPPORTED_MODELS.except(*WATCH_MODELS).freeze
 
   belongs_to :location, optional: true
 
@@ -386,13 +396,50 @@ class Device < ActiveRecord::Base
   # realtime (Mira/Boox) displays. Defaults ON for those models; other models
   # have no place to show them.
   def minutely_precip_enabled?
-    return false unless realtime_display?
+    return false unless realtime_display? || watch?
 
     configuration&.dig("show_minutely_precip") != "false"
   end
 
   def uv_warning_enabled?
-    model == "boox_mira_pro" && configuration&.dig("show_uv_warning") != "false"
+    mira_pro_content? && configuration&.dig("show_uv_warning") != "false"
+  end
+
+  def watch?
+    WATCH_MODELS.include?(model)
+  end
+
+  # Never billed: excluded from trials, billing activation, store tiering,
+  # Stripe quantities, setup-order completion and replacements.
+  def billing_free?
+    watch?
+  end
+
+  # Models that get the Mira Pro-only content (AQI, open-window advice, UV).
+  def mira_pro_content?
+    model == "boox_mira_pro" || watch?
+  end
+
+  # A watch's bearer credential is its api_key (watches have no firmware key).
+  # Issuing a new one invalidates the previous; the plaintext is only returned
+  # here and is stored encrypted.
+  def issue_watch_token!
+    token = SecureRandom.urlsafe_base64(32)
+    update!(api_key: token)
+    token
+  end
+
+  def revoke_watch_token!
+    update!(api_key: nil)
+  end
+
+  def self.authenticate_watch_token(token)
+    return nil if token.blank?
+
+    device = find_by(api_key: token)
+    return nil unless device&.watch?
+
+    device if ActiveSupport::SecurityUtils.secure_compare(device.api_key, token)
   end
 
   # The Home Assistant status bar (top-left/right, weather status, now playing)
@@ -682,7 +729,7 @@ class Device < ActiveRecord::Base
       layout: "device",
       assigns: {
         refresh: false,
-        banner: ((template == "mira") ? nil : view_object[:banner]),
+        banner: (INLINE_BANNER_TEMPLATES.include?(template) ? nil : view_object[:banner]),
         low_battery_banner: Device.low_battery_banner(template, view_object)
       }
     )

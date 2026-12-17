@@ -46,4 +46,36 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_includes response.body, "Location not found"
   end
+
+  test "claim_device rejects watch models chosen from the form" do
+    login_as(test_user, scope: :user)
+    pending = PendingDevice.create_for_watch!
+
+    post "/claim_device", params: {
+      pairing_code: pending.pairing_code,
+      device_name: "test_claim_watch_model",
+      device_model: "apple_watch",
+      location_id: test_location.id
+    }
+
+    follow_redirect!
+    assert_includes response.body, "Name, model, and location are required"
+    refute pending.reload.claimed?
+  end
+
+  test "claim_device creates an apple_watch from a watch pairing code" do
+    login_as(test_user, scope: :user)
+    pending = PendingDevice.create_for_watch!
+
+    post "/claim_device", params: {
+      pairing_code: pending.pairing_code,
+      device_name: "test_claim_watch",
+      device_model: "reterminal_e1001",
+      location_id: test_location.id
+    }
+
+    assert_equal "apple_watch", pending.reload.claimed_device.model
+  ensure
+    Device.where(name: "test_claim_watch").destroy_all
+  end
 end
