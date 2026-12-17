@@ -1,3 +1,8 @@
+## [2.15.2] - 2026-12-17
+
+### Added
+- Select which weather alert types each device displays.
+
 ## [2.15.1] - 2026-12-14
 
 ### Fixed
