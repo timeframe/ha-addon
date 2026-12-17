@@ -273,8 +273,9 @@
             document.title = (v ? v + ' \u00b7 ' : '') + 'Timeframe';
           });
         }
-
         var status = form.querySelector('[data-save-status]');
+        var saveInProgress = false;
+        var savePending = false;
         function setStatus(text) { if (status) { status.textContent = text; } }
         function flashSaved() {
           setStatus('Saved');
@@ -283,6 +284,33 @@
         function reloadPreview() {
           var iframe = document.getElementById('preview-iframe');
           if (iframe) { iframe.src = iframe.src; }
+        }
+        function saveOptions() {
+          if (saveInProgress) {
+            savePending = true;
+            return;
+          }
+          saveInProgress = true;
+          setStatus('Saving\u2026');
+          fetch(form.action, {method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: {"Accept": "text/html"}})
+            .then(function(r) {
+              if (!r.ok) { throw new Error("save failed"); }
+              if (!savePending) {
+                flashSaved();
+                reloadPreview();
+                if (window.tfShowSettingsToast) { window.tfShowSettingsToast(); }
+              }
+            })
+            .catch(function() {
+              if (!savePending) { setStatus('Save failed'); }
+            })
+            .then(function() {
+              saveInProgress = false;
+              if (savePending) {
+                savePending = false;
+                saveOptions();
+              }
+            });
         }
         // Auto-save on any change. Changing the layout re-renders the available
         // options, so it goes through the enclosing Turbo Frame (swaps this pane
@@ -295,15 +323,7 @@
             form.requestSubmit();
             return;
           }
-          setStatus('Saving\u2026');
-          fetch(form.action, {method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: {"Accept": "text/html"}})
-            .then(function(r) {
-              if (!r.ok) { throw new Error("save failed"); }
-              flashSaved();
-              reloadPreview();
-              if (window.tfShowSettingsToast) { window.tfShowSettingsToast(); }
-            })
-            .catch(function() { setStatus('Save failed'); });
+          saveOptions();
         });
       })();
     </script>
