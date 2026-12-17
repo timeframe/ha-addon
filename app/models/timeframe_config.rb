@@ -12,8 +12,9 @@ class TimeframeConfig < Anyway::Config
 
   # Support Home Assistant add-on SUPERVISOR_TOKEN
   on_load do
-    if home_assistant_token.nil?
-      self.home_assistant_token = ENV["SUPERVISOR_TOKEN"]
+    supervisor_token = ENV["SUPERVISOR_TOKEN"]
+    if home_assistant_token.nil? && supervisor_token.present?
+      self.home_assistant_token = supervisor_token
       self.home_assistant_url = "http://supervisor/core"
     end
   end

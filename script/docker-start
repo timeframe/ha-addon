@@ -30,7 +30,8 @@ if [ ! -f "$PG_DATA/PG_VERSION" ]; then
   mkdir -p "$PG_DATA"
   # Drop the default cluster and recreate with persistent data dir
   pg_dropcluster --stop $PG_VERSION $PG_CLUSTER 2>/dev/null || true
-  pg_createcluster -d "$PG_DATA" $PG_VERSION $PG_CLUSTER
+  # Keep the socket suffix stable even if TCP 5432 is occupied.
+  pg_createcluster --port 5432 -d "$PG_DATA" $PG_VERSION $PG_CLUSTER
 fi
 
 # Ensure cluster config points to persistent data
@@ -38,12 +39,13 @@ if [ -f "/etc/postgresql/$PG_VERSION/$PG_CLUSTER/postgresql.conf" ]; then
   sed -i "s|^data_directory.*|data_directory = '$PG_DATA'|" "/etc/postgresql/$PG_VERSION/$PG_CLUSTER/postgresql.conf"
 fi
 
-# Allow local connections without password
+# Disable TCP even when reusing an existing data directory.
+pg_conftool "$PG_VERSION" "$PG_CLUSTER" set listen_addresses ''
+
+# Allow socket connections without a password
 PG_HBA="/etc/postgresql/$PG_VERSION/$PG_CLUSTER/pg_hba.conf"
 if [ -f "$PG_HBA" ]; then
   echo "local all all trust" > "$PG_HBA"
-  echo "host all all 127.0.0.1/32 trust" >> "$PG_HBA"
-  echo "host all all ::1/128 trust" >> "$PG_HBA"
 fi
 
 chown -R postgres:postgres "$PG_DATA"
@@ -55,7 +57,7 @@ pg_ctlcluster $PG_VERSION $PG_CLUSTER start -- -w
 su postgres -c "createdb timeframe_production" 2>/dev/null || true
 
 # Migrate database
-export DATABASE_URL="postgres://postgres@localhost/timeframe_production"
+export DATABASE_URL="postgresql://postgres@%2Fvar%2Frun%2Fpostgresql/timeframe_production"
 export RAILS_LOG_TO_STDOUT=1
 
 SCHEMA_VERSION=$(sed -n 's/.*define(version: \([0-9]*\)).*/\1/p' db/schema.rb)

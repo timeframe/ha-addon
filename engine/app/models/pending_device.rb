@@ -2,6 +2,7 @@
 
 class PendingDevice < ActiveRecord::Base
   EXPIRY_DURATION = 60.minutes
+  WATCH_MODEL = "apple_watch"
 
   # Aliases for firmware "Model" header values that do not already match a
   # Device SUPPORTED_MODELS key. reTerminal / TRMNL-X hardware sends the exact
@@ -56,6 +57,43 @@ class PendingDevice < ActiveRecord::Base
     created_at < EXPIRY_DURATION.ago
   end
 
+  def expires_at
+    created_at + EXPIRY_DURATION
+  end
+
+  # MAC-less pairing for the Apple Watch app: the watch shows the pairing code
+  # and polls with the secret pairing token until the code is claimed. The
+  # secret is stored in api_key (unused by watches otherwise); the token is
+  # "<id>.<secret>" because api_key is not deterministically encrypted.
+  def self.create_for_watch!
+    create!(model: WATCH_MODEL, api_key: SecureRandom.urlsafe_base64(32))
+  end
+
+  def self.find_by_pairing_token(token)
+    id, secret = token.to_s.split(".", 2)
+    return nil if secret.blank?
+
+    pending = find_by(id: id, model: WATCH_MODEL)
+    pending if pending&.api_key.present? && ActiveSupport::SecurityUtils.secure_compare(pending.api_key, secret)
+  end
+
+  def pairing_token
+    "#{id}.#{api_key}" if watch? && api_key.present?
+  end
+
+  def watch?
+    model == WATCH_MODEL
+  end
+
+  # Hands the claimed watch its device token exactly once. The pairing token
+  # is cleared so the exchange can't be replayed; the record is kept because
+  # Device#pending_device marks the device as paired.
+  def exchange_watch_token!
+    token = claimed_device.issue_watch_token!
+    update!(api_key: nil)
+    token
+  end
+
   def refresh!
     update!(
       pairing_code: SecureRandom.random_number(1_000_000).to_s.rjust(6, "0"),
@@ -90,10 +128,12 @@ class PendingDevice < ActiveRecord::Base
   def claim!(location:, name:, model: nil)
     device = Device.create!(
       name: name,
-      model: model.presence || resolved_model || "reterminal_e1001",
+      # Claim forms submit a default hardware model; a watch always stays a watch.
+      model: watch? ? WATCH_MODEL : (model.presence || resolved_model || "reterminal_e1001"),
       location: location,
       mac_address: mac_address,
-      api_key: api_key,
+      # A watch's pairing secret must not become its device credential.
+      api_key: watch? ? nil : api_key,
       friendly_id: friendly_id,
       confirmed_at: Time.current
     )
@@ -110,8 +150,14 @@ class PendingDevice < ActiveRecord::Base
   def link_to!(device)
     attrs = {confirmed_at: Time.current}
     attrs[:mac_address] = mac_address if mac_address.present?
-    attrs[:api_key] = api_key if api_key.present?
     attrs[:friendly_id] = friendly_id if friendly_id.present?
+    # Re-pairing a watch revokes its previous credential; a new one is issued
+    # when the watch next polls. Its pairing secret is never copied over.
+    if watch?
+      attrs[:api_key] = nil
+    elsif api_key.present?
+      attrs[:api_key] = api_key
+    end
     # Adopt the firmware-reported model so the device is set up as the right type
     # (and gets the matching template suggestions).
     if resolved_model.present?

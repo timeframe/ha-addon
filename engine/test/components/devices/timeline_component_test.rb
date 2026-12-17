@@ -94,6 +94,21 @@ class TimelineComponentTest < ActiveSupport::TestCase
     assert_includes html, "25mph"
   end
 
+  test "keeps the wind gust symbol and speed in one non-wrapping unit" do
+    html = render_timeline(day_groups: [
+      day_group(show_daily: true, daily: [
+        {icon_class: "weather-sunny", summary: "60°", wind_gust: "25mph"}
+      ])
+    ])
+
+    icon = Nokogiri::HTML.fragment(html).at_css("i.mdi-weather-windy")
+    assert icon, "Expected a wind gust symbol"
+    part = icon.parent
+    assert_equal "span", part.name
+    assert_equal "display: inline-block; white-space: nowrap;", part["style"]
+    assert_equal "25mph", part.text.strip
+  end
+
   test "renders multiple day groups" do
     html = render_timeline(day_groups: [
       day_group(day_name: "Monday"),
