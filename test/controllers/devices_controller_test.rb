@@ -287,6 +287,44 @@ class DevicesControllerTest < ActionDispatch::IntegrationTest
     assert_nil Device.authenticate_watch_token(token)
   end
 
+  test "regenerate_tokens replaces a TRMNL plugin's token" do
+    device = Device.create!(name: "test-regen-plugin", model: "trmnl_plugin", location: @location)
+    token = device.issue_api_token!
+
+    post regenerate_tokens_account_location_device_path(@account, @location, device),
+      params: {name_confirmation: device.name}
+
+    assert_nil Device.authenticate_trmnl_plugin_token(token)
+    assert_equal device, Device.authenticate_trmnl_plugin_token(device.reload.api_key)
+  end
+
+  test "create adds a TRMNL plugin with a token where the host enables it" do
+    Device.trmnl_plugin_enabled = true
+    account = Account.create!(name: "Plugin #{SecureRandom.hex(4)}")
+    test_user.accounts << account
+    location = account.locations.create!(name: "Home", latitude: 1, longitude: 1, time_zone: "UTC")
+
+    2.times { post account_location_devices_path(account, location), params: {device_model: "trmnl_plugin"} }
+
+    plugins = location.devices.where(model: "trmnl_plugin").order(:id)
+    assert_equal ["TRMNL plugin", "TRMNL plugin 2"], plugins.map(&:name)
+    assert_redirected_to settings_account_location_device_path(account, location, plugins.last)
+    assert plugins.all? { |plugin| plugin.api_key.present? }
+
+    follow_redirect!
+    assert_select "#trmnl-plugin-token-#{plugins.last.id}[value=?]", plugins.last.api_key
+    assert_includes response.body, "Copy the token below into the Timeframe Pro plugin on TRMNL."
+  ensure
+    Device.trmnl_plugin_enabled = false
+  end
+
+  test "create rejects a TRMNL plugin where the host doesn't route its API" do
+    post account_location_devices_path(@account, @location), params: {device_name: "Plugin", device_model: "trmnl_plugin"}
+
+    assert_equal "Unsupported device model.", flash[:alert]
+    refute @location.devices.exists?(model: "trmnl_plugin", name: "Plugin")
+  end
+
   # --- repair ---
 
   test "repair re-pairs a Boox device with valid pairing code" do

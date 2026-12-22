@@ -472,20 +472,15 @@
                 <div class="mb-2 text-sm text-gray-500">
                   <% if @device.billing_exempt? %>
                     Exempt from billing - not counted toward the account's subscription.
-                  <% elsif @device.purchased? %>
-                    Purchased - billed on the account's subscription.
                   <% elsif @device.trial_active? %>
-                    On free trial - <%= @device.trial_days_remaining %> day<%= "s" unless @device.trial_days_remaining == 1 %> left (ends <%= @device.trial_ends_on.strftime("%b %-d, %Y") %>).
-                  <% elsif @device.trial_ends_on.present? %>
-                    Trial ended <%= @device.trial_ends_on.strftime("%b %-d, %Y") %> - not purchased.
+                    On the account's free trial - <%= @device.trial_days_remaining %> day<%= "s" unless @device.trial_days_remaining == 1 %> left (ends <%= @device.billing_trial_ends_on.strftime("%b %-d, %Y") %>).
+                  <% elsif @device.access_locked? %>
+                    Locked - the account's trial ended without an active subscription.
                   <% else %>
-                    Not purchased.
+                    Billed on the account's subscription.
                   <% end %>
+                  <%= @device.purchased? ? "Hardware purchased." : "Hardware not purchased." %>
                 </div>
-                <%= form_with url: admin_device_path(@device), method: :patch, class: "mb-2 flex gap-1" do |f| %>
-                  <%= f.date_field "device[trial_ends_on]", value: @device.trial_ends_on, class: "tf-input-sm" %>
-                  <%= f.submit "Save", class: "tf-btn tf-btn-outline tf-btn-sm flex-shrink-0" %>
-                <% end %>
                 <div class="flex flex-wrap gap-2">
                   <%= button_to(
                     @device.purchased? ? "Mark not purchased" : "Mark purchased",
@@ -624,6 +619,43 @@
           <div class="mt-2" data-collapse-target="content" hidden>
             <%= form_with url: regenerate_tokens_account_location_device_path(@account, @location, @device), method: :post do %>
               <p class="text-sm text-gray-500">This will invalidate the current token URL. Type <strong><%= @device.name %></strong> to confirm.</p>
+              <div class="flex">
+                <input type="text" name="name_confirmation" class="tf-input-sm rounded-r-none" placeholder="<%= @device.name %>" autocomplete="off" data-regen-input="<%= @device.id %>" data-confirm-name="<%= @device.name %>">
+                <%= submit_tag "Regenerate", class: "tf-btn tf-btn-sm rounded-l-none bg-amber-500 text-white hover:bg-amber-600", disabled: true, id: "regen-btn-#{@device.id}" %>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      </div>
+      <script>
+        (function() {
+          var input = document.querySelector('[data-regen-input="<%= @device.id %>"]');
+          var btn = document.getElementById('regen-btn-<%= @device.id %>');
+          input.addEventListener('input', function() {
+            btn.disabled = input.value.toLowerCase().trim() !== input.dataset.confirmName.toLowerCase().trim();
+          });
+        })();
+      </script>
+    <% end %>
+
+    <%# TRMNL plugin token, a secret shown only to the account's own members %>
+    <% if @device.trmnl_plugin? && (!defined?(current_user) || @account.users.include?(current_user)) %>
+      <div class="mb-3 rounded-lg border border-ink/10 bg-white" data-controller="collapse">
+        <div class="border-b border-ink/10 px-3 py-2">
+          <span>TRMNL plugin token</span>
+        </div>
+        <div class="p-4">
+          <p class="mb-2 text-sm text-gray-500">On TRMNL, install <strong>Timeframe Pro</strong> and paste this token into its <strong>Timeframe token</strong> setting.</p>
+          <% if @device.api_key.present? %>
+            <div class="mb-2 flex">
+              <input type="text" class="tf-input-sm rounded-r-none font-mono" value="<%= @device.api_key %>" readonly id="trmnl-plugin-token-<%= @device.id %>" aria-label="TRMNL plugin token">
+              <button class="tf-btn tf-btn-outline tf-btn-sm rounded-l-none" type="button" onclick="var el=document.getElementById('trmnl-plugin-token-<%= @device.id %>'); navigator.clipboard.writeText(el.value).then(function(){alert('Copied!')})">Copy</button>
+            </div>
+          <% end %>
+          <button type="button" class="tf-btn tf-btn-sm bg-amber-500 text-white hover:bg-amber-600" data-action="collapse#toggle" aria-expanded="false">Regenerate token</button>
+          <div class="mt-2" data-collapse-target="content" hidden>
+            <%= form_with url: regenerate_tokens_account_location_device_path(@account, @location, @device), method: :post do %>
+              <p class="text-sm text-gray-500">The current token will stop working. Type <strong><%= @device.name %></strong> to confirm.</p>
               <div class="flex">
                 <input type="text" name="name_confirmation" class="tf-input-sm rounded-r-none" placeholder="<%= @device.name %>" autocomplete="off" data-regen-input="<%= @device.id %>" data-confirm-name="<%= @device.name %>">
                 <%= submit_tag "Regenerate", class: "tf-btn tf-btn-sm rounded-l-none bg-amber-500 text-white hover:bg-amber-600", disabled: true, id: "regen-btn-#{@device.id}" %>

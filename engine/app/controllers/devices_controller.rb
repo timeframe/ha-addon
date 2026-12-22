@@ -109,6 +109,8 @@ class DevicesController < ApplicationController
     model = params[:device_model]
     name = params[:device_name].to_s.strip
 
+    return create_trmnl_plugin(name) if Device.trmnl_plugin_enabled && Device::TRMNL_PLUGIN_MODELS.include?(model)
+
     # Watches pair through the watch API; a watch pending device's code still
     # claims an apple_watch here because PendingDevice#claim! forces the model.
     unless Device::USER_SELECTABLE_MODELS.key?(model)
@@ -270,6 +272,7 @@ class DevicesController < ApplicationController
     if params[:name_confirmation].to_s.downcase.strip == device.name.downcase.strip
       device.regenerate_display_key!
       device.revoke_watch_token! if device.watch?
+      device.issue_api_token! if device.trmnl_plugin?
     end
 
     redirect_back fallback_location: root_path
@@ -337,6 +340,18 @@ class DevicesController < ApplicationController
   end
 
   private
+
+  def create_trmnl_plugin(name)
+    base = name.presence || Device::SUPPORTED_MODELS.dig("trmnl_plugin", :name)
+    taken = @location.devices.pluck(:name)
+    name = base
+    suffix = 1
+    name = "#{base} #{suffix += 1}" while taken.include?(name)
+    device = @location.devices.create!(name: name, model: "trmnl_plugin")
+    device.issue_api_token!
+    redirect_to settings_account_location_device_path(@account, @location, device),
+      notice: "Copy the token below into the Timeframe Pro plugin on TRMNL."
+  end
 
   def normalize_configuration_value(key, value, unit)
     return value unless key == "wind_gust_threshold_mph"

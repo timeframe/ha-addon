@@ -44,7 +44,11 @@ class Device < ActiveRecord::Base
     # Watch-only app paired through timeframe.app. Gets the Mira Pro content as
     # JSON (see WatchContentSerializer); never purchasable or billed. Sized to
     # the Apple Watch Ultra screen in pixels (211x257 pt at 2x).
-    "apple_watch" => {name: "Apple Watch", template: "watch", width: 422, height: 514, watch: true}
+    "apple_watch" => {name: "Apple Watch", template: "watch", width: 422, height: 514, watch: true, billing_free: true},
+    # The Timeframe Pro TRMNL plugin, which polls timeframe.app for the same
+    # content JSON as the watch (see Api::TrmnlPluginController) and renders it
+    # on TRMNL. Added from the dashboard rather than paired; never billed.
+    "trmnl_plugin" => {name: "TRMNL plugin", template: "trmnl", width: 800, height: 480, trmnl_plugin: true, billing_free: true}
   }.freeze
 
   REALTIME_MODELS = SUPPORTED_MODELS.select { |_, v| v[:realtime] }.keys.freeze
@@ -55,7 +59,14 @@ class Device < ActiveRecord::Base
   PURCHASABLE_MODELS = SUPPORTED_MODELS.select { |_, v| v[:product_slug] }.keys.freeze
   # Watch apps pair through the watch API rather than being added by hand.
   WATCH_MODELS = SUPPORTED_MODELS.select { |_, v| v[:watch] }.keys.freeze
-  USER_SELECTABLE_MODELS = SUPPORTED_MODELS.except(*WATCH_MODELS).freeze
+  # Models included with the subscription at no extra charge (never billed on
+  # their own, never purchasable). Hosted billing is cloud-only.
+  BILLING_FREE_MODELS = SUPPORTED_MODELS.select { |_, v| v[:billing_free] }.keys.freeze
+  TRMNL_PLUGIN_MODELS = SUPPORTED_MODELS.select { |_, v| v[:trmnl_plugin] }.keys.freeze
+  USER_SELECTABLE_MODELS = SUPPORTED_MODELS.except(*WATCH_MODELS, *TRMNL_PLUGIN_MODELS).freeze
+
+  # Only hosts that route the TRMNL plugin API (timeframe.app) offer the model.
+  class_attribute :trmnl_plugin_enabled, default: false
 
   belongs_to :location, optional: true
 
@@ -313,7 +324,7 @@ class Device < ActiveRecord::Base
   end
 
   def pairing_code_device?
-    !visionect?
+    !visionect? && !trmnl_plugin?
   end
 
   def visionect?
@@ -413,10 +424,10 @@ class Device < ActiveRecord::Base
     WATCH_MODELS.include?(model)
   end
 
-  # Never billed: excluded from trials, billing activation, store tiering,
-  # Stripe quantities, setup-order completion and replacements.
+  # Never billed on its own: adds no subscription units and is excluded from
+  # store tiering, purchases, setup-order completion and replacements.
   def billing_free?
-    watch?
+    BILLING_FREE_MODELS.include?(model)
   end
 
   # Models that get the Mira Pro-only content (AQI, open-window advice, UV).
@@ -424,27 +435,41 @@ class Device < ActiveRecord::Base
     model == "boox_mira_pro" || watch?
   end
 
-  # A watch's bearer credential is its api_key (watches have no firmware key).
-  # Issuing a new one invalidates the previous; the plaintext is only returned
-  # here and is stored encrypted.
-  def issue_watch_token!
+  # Watches and TRMNL plugins have no firmware key, so their bearer credential
+  # is their api_key. Issuing a new one invalidates the previous; it is stored
+  # encrypted.
+  def issue_api_token!
     token = SecureRandom.urlsafe_base64(32)
     update!(api_key: token)
     token
   end
+  alias_method :issue_watch_token!, :issue_api_token!
 
   def revoke_watch_token!
     update!(api_key: nil)
   end
 
   def self.authenticate_watch_token(token)
+    authenticate_api_token(token, &:watch?)
+  end
+
+  def trmnl_plugin?
+    TRMNL_PLUGIN_MODELS.include?(model)
+  end
+
+  def self.authenticate_trmnl_plugin_token(token)
+    authenticate_api_token(token, &:trmnl_plugin?)
+  end
+
+  def self.authenticate_api_token(token)
     return nil if token.blank?
 
     device = find_by(api_key: token)
-    return nil unless device&.watch?
+    return nil unless device && yield(device)
 
     device if ActiveSupport::SecurityUtils.secure_compare(device.api_key, token)
   end
+  private_class_method :authenticate_api_token
 
   # The Home Assistant status bar (top-left/right, weather status, now playing)
   # can be toggled on every template. It defaults ON.
