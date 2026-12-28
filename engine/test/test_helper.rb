@@ -4,16 +4,16 @@ require "simplecov"
 SimpleCov.start do
   command_name "tests"
   enable_coverage :branch
-  add_filter "test/"
-  add_filter "lib/"
-  add_filter "config/"
-  add_filter "app/channels/"
-  add_filter "app/controllers/"
-  add_filter "app/jobs/"
-  add_filter "app/lib/screenshot_service.rb"
-  add_filter "app/lib/visionect_protocol/proxy.rb"
-  add_filter "app/lib/visionect_protocol/server.rb"
-  add_filter "app/models/account_user.rb"
+  skip "test/"
+  skip "lib/"
+  skip "config/"
+  skip "app/channels/"
+  skip "app/controllers/"
+  skip "app/jobs/"
+  skip "app/lib/screenshot_service.rb"
+  skip "app/lib/visionect_protocol/proxy.rb"
+  skip "app/lib/visionect_protocol/server.rb"
+  skip "app/models/account_user.rb"
 end
 SimpleCov.minimum_coverage line: 100, branch: 95
 

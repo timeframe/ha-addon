@@ -60,7 +60,6 @@ class ScreenshotService
         window_size: [VIEWPORT_WIDTH, VIEWPORT_HEIGHT],
         timeout: COMMAND_TIMEOUT,
         process_timeout: PROCESS_TIMEOUT,
-        pending_connection_errors: false,
         browser_options: {
           "no-sandbox" => nil,
           "disable-gpu" => nil,

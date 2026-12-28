@@ -18,24 +18,18 @@ class SystemBrowserTest < Minitest::Test
   end
 
   def test_failed_browser_reset_does_not_reuse_the_stale_page
-    browser = Capybara::Cuprite::Browser.allocate
-    browser.instance_variable_set(:@page, Object.new)
-    options = Minitest::Mock.new
-    options.expect(:reset_window_size, nil)
-    browser.instance_variable_set(:@options, options)
-    contexts = Object.new
-    def contexts.reset
-      raise Ferrum::DeadBrowserError
+    driver = Capybara::Cuprite::Driver.new(Rails.application)
+    driver.visit("data:text/html,<title>Before reset</title>")
+    stale_page = driver.current_page
+
+    driver.browser.contexts.stub(:reset, -> { raise Ferrum::DeadBrowserError }) do
+      driver.reset!
     end
 
-    browser.stub(:contexts, contexts) do
-      assert_raises(Ferrum::DeadBrowserError) { browser.reset }
-    end
-
-    replacement_page = Object.new
-    browser.stub(:attach_page, replacement_page) do
-      assert_same replacement_page, browser.page
-    end
-    options.verify
+    driver.visit("data:text/html,<title>After reset</title>")
+    refute_same stale_page, driver.current_page
+    assert_equal "After reset", driver.title
+  ensure
+    driver&.quit
   end
 end

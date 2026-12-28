@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 source "https://rubygems.org"
-ruby "4.0.10"
+ruby "4.1.0"
 
 gem "timeframe-core", path: "engine", require: "timeframe_core"
 
@@ -35,7 +35,7 @@ end
 
 group :test do
   gem "capybara"
-  gem "cuprite", "~> 0.20.1"
+  gem "cuprite"
   gem "simplecov", require: false
   gem "vcr"
   gem "webmock"

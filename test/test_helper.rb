@@ -15,21 +15,21 @@ SimpleCov.start do
   enable_coverage :branch
 
   # Infrastructure code that requires external services or hardware
-  add_filter "config/initializers/"
-  add_filter "config/application.rb"
-  add_filter "app/lib/device_broadcaster.rb"
-  add_filter "app/channels/"
-  add_filter "app/models/account_user.rb"
+  skip "config/initializers/"
+  skip "config/application.rb"
+  skip "app/lib/device_broadcaster.rb"
+  skip "app/channels/"
+  skip "app/models/account_user.rb"
 
   # Controllers with complex session/auth dependencies tested at integration level
-  add_filter "app/controllers/setup_controller.rb"
-  add_filter "app/controllers/token_devices_controller.rb"
-  add_filter "app/controllers/signed_screenshots_controller.rb"
-  add_filter "app/controllers/application_controller.rb"
-  add_filter "app/controllers/devices_controller.rb"
+  skip "app/controllers/setup_controller.rb"
+  skip "app/controllers/token_devices_controller.rb"
+  skip "app/controllers/signed_screenshots_controller.rb"
+  skip "app/controllers/application_controller.rb"
+  skip "app/controllers/devices_controller.rb"
 
-  add_filter "app/models/timeframe_config.rb"
-  add_filter "test/"
+  skip "app/models/timeframe_config.rb"
+  skip "test/"
 end
 SimpleCov.minimum_coverage line: 100, branch: 95
 

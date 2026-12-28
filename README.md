@@ -526,11 +526,12 @@ Create `config/timeframe.yml` from `config/timeframe.yml.example` with your sett
 
 ### Setup
 
-Use Ruby 4.0.10 and RubyGems/Bundler 4.1.0. The app and engine lockfiles pin Rails
+Use Ruby 4.1.0 and RubyGems/Bundler 4.1.4. The app and engine lockfiles pin Rails
 8.1.4.1 and the other gem dependencies, including the Linux deployment platforms.
+Install PostgreSQL client development headers before building the `pg` gem.
 
 1) `mise install`
-2) `mise exec -- gem update --system 4.1.0`
+2) `mise exec -- gem update --system 4.1.4`
 3) `mise exec -- bundle install`
 4) `mise exec -- bin/rails s`
 5) Visit [http://localhost:3000](http://localhost:3000)
